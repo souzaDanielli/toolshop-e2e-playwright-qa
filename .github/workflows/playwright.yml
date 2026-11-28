@@ -20,7 +20,7 @@ jobs:
     - name: Install Playwright Browsers
       run: pwsh ToolshopE2E/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
     - name: Run Playwright tests
-      run: dotnet test ToolshopE2E.slnx --no-build --logger "trx;LogFileName=results.trx" --logger "console;verbosity=normal" --results-directory TestResults
+      run: dotnet test ToolshopE2E.slnx --no-build --settings ToolshopE2E/.runsettings --logger "trx;LogFileName=results.trx" --logger "console;verbosity=normal" --results-directory TestResults
       env:
         TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
         TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}

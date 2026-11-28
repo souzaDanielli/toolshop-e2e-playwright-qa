@@ -1,59 +1,73 @@
 # toolshop-e2e-playwright-qa
 
-Testes E2E da aplicação [Practice Software Testing (Toolshop)](https://practicesoftwaretesting.com) com **C# / .NET 10**, **Playwright** e **xUnit**.
+## Visão geral
+
+Suíte de testes automatizados End-to-End (E2E) para o e-commerce de treinamento [Practice Software Testing (Toolshop)](https://practicesoftwaretesting.com).
+Os testes cobrem os fluxos críticos de **autenticação** (login, validação de formulário e segurança do token), **carrinho** (valores limite de quantidade e persistência após reload) e **checkout** (pagamento via transferência bancária e validação de erros).
+
+## Stack
+
+- **Playwright** (`Microsoft.Playwright.Xunit`)
+- **C# / .NET 10**
+- **xUnit** + **DotNetEnv**
+- **GitHub Actions** (CI em `.github/workflows/playwright.yml`)
+
+## Cobertura
+
+| ID | Cenário | Suíte | Status |
+| :--- | :--- | :--- | :--- |
+| **CT-001** | Login com credenciais válidas | Smoke | Passa |
+| **CT-002** | Login com senha incorreta (e-mail aleatório, HTTP 401) | Regressão | Passa |
+| **CT-003** | Login com campos obrigatórios vazios (bloqueio no front-end) | Regressão | Passa |
+| **CT-004** | Segurança do token na resposta de login (ausência na URL) | Regressão | Passa |
+| **CT-005** | Valores limite de quantidade no carrinho (`0`, `-1`, `999`) | Regressão | Passa |
+| **CT-006** | Persistência do carrinho após recarregar a página (F5) | Regressão | Passa |
+| **CT-007** | Checkout completo com endereço válido (Caminho Feliz) | Smoke | Passa |
+| **CT-008A** | Checkout com cidade incompatível com o país selecionado | Regressão | Ignorado (`BUG-001`/`003`) |
+| **CT-008B** | Checkout com nome da conta contendo apenas espaço em branco | Regressão | Ignorado (`BUG-002`) |
+| **CT-009** | Tentativa de confirmar pedido com token expirado (300s) | Regressão | Manual (`BUG-004`) |
+
+## Como rodar
+
+1. Copie `.env.example` para `.env` na raiz do repositório e preencha `TEST_USER_EMAIL`, `TEST_USER_PASSWORD` e `TEST_USER_NAME`.
+2. Entre na pasta `ToolshopE2E`, compile e instale o Chromium:
+   - **PowerShell 7 / Linux / macOS:** `cd ToolshopE2E && dotnet build && pwsh bin/Debug/net10.0/playwright.ps1 install chromium`
+   - **Windows PowerShell:** `cd ToolshopE2E; dotnet build; powershell -ExecutionPolicy Bypass -File bin/Debug/net10.0/playwright.ps1 install chromium`
+3. Ainda dentro de `ToolshopE2E`, rode toda a suíte com `dotnet test` ou apenas os testes críticos com `dotnet test --filter "Suite=Smoke"`.
 
 ## Estrutura
 
-```
-ToolshopE2E.slnx
+```text
 ToolshopE2E/
-  Support/BaseTest.cs       # baseURL, data-test, trace/screenshot/vídeo em falhas
-  Support/TestSettings.cs   # URLs e credenciais (.env / variáveis de ambiente)
-  Tests/Auth/LoginTests.cs  # CT-001
-  .runsettings              # navegador (chromium), headless, timeout do Expect
-docs/
-  test-cases.md             # casos de teste (BDD)
-  bugreports.md             # bugs encontrados
-```
-
-## Pré-requisitos
-
-- [.NET SDK 10](https://dotnet.microsoft.com/download)
-
-## Configuração
-
-1. Copie `.env.example` para `.env` e preencha `TEST_USER_EMAIL` e `TEST_USER_PASSWORD`.
-2. Compile e instale o Chromium:
-
-```powershell
-dotnet build
-powershell -ExecutionPolicy Bypass -File ToolshopE2E/bin/Debug/net10.0/playwright.ps1 install chromium
-```
-
-> Com PowerShell 7 instalado, use `pwsh ToolshopE2E/bin/Debug/net10.0/playwright.ps1 install chromium`.
-
-## Execução
-
-```powershell
-dotnet test                                   # toda a suíte
-dotnet test --filter "Suite=Smoke"            # apenas smoke
-dotnet test --filter "DisplayName~CT-001"     # um caso específico
-```
-
-Para ver o navegador: `$env:HEADED=1; dotnet test`.
-
-Em falhas, trace, screenshot e vídeo ficam em `ToolshopE2E/bin/Debug/net10.0/playwright-artifacts/`.
-Abra um trace com:
-
-```powershell
-powershell -File ToolshopE2E/bin/Debug/net10.0/playwright.ps1 show-trace <arquivo>.zip
+  Pages/      # Page Objects (LoginPage, ProductPage, CartPage, CheckoutPage)
+  Tests/      # Suítes organizadas por módulo (Auth/, Cart/, Checkout/)
+  Support/    # BaseTest (baseURL, artefatos em falha, helper de login) e TestSettings (.env)
+docs/         # Especificação BDD (test-cases.md), relatório de defeitos (bugreports.md) e evidências
 ```
 
 ## Decisões técnicas
 
-- Testes de credencial inválida usam e-mail aleatório, porque a API bloqueia contas após tentativas falhas (HTTP 423).
+- **Seletores por `data-test`:** o atributo `data-test` é definido no `.runsettings`, para que todos os testes o usem de forma consistente, inclusive em execução paralela.
+- **Page Object Model (POM):** cada tela concentra seus seletores e ações em `Pages/`, mantendo os testes legíveis e isolando mudanças de UI em um único arquivo.
+- **Contas próprias:** credenciais isoladas em `.env` local e GitHub Secrets no CI, sem depender de contas compartilhadas.
+- **E-mail aleatório no teste de senha inválida:** o CT-002 gera um e-mail inexistente a cada execução porque a API bloqueia contas após tentativas falhas consecutivas (HTTP `423`).
+- **Interceptação de rota no CT-004:** no CT-004, o corpo da resposta de login é capturado por interceptação de rota, porque o redirecionamento imediato descartava a resposta no Chromium.
 
-## CI
+## Antes vs. Depois
 
-O workflow `.github/workflows/playwright.yml` roda a suíte a cada push/PR em `main`/`master`.
-Cadastre os secrets `TEST_USER_EMAIL` e `TEST_USER_PASSWORD` em **Settings → Secrets and variables → Actions**.
+A evolução do `CT-001` ilustra a refatoração de seletores espalhados no teste para Page Object Model:
+
+- **Antes (seletores direto no teste):** https://github.com/souzaDanielli/toolshop-e2e-playwright-qa/commit/184cf1a
+- **Depois (refatorado com `LoginPage`):** https://github.com/souzaDanielli/toolshop-e2e-playwright-qa/commit/932bc60
+
+## Bugs encontrados
+
+Os defeitos levantados durante os testes exploratórios e automatizados estão documentados em [`docs/bugreports.md`](docs/bugreports.md), com prints em [`docs/evidencias/`](docs/evidencias/).
+O padrão recorrente observado é que o front-end não trata adequadamente erros retornados pela API (como nos casos **BUG-001**, **BUG-002** e **BUG-004**), omitindo mensagens de validação ou exibindo erros genéricos (`Unknown error`).
+
+## Limitações e próximos passos
+
+- Os testes dependem de um site público de terceiros, então podem falhar se ele estiver fora do ar ou mudar.
+- O **CT-009** (expiração de token JWT após 300s) é mantido como teste manual para não adicionar 5 minutos de espera à suíte automatizada.
+- Os cenários do **CT-008** (`CT-008A` e `CT-008B`) estão marcados com `[Fact(Skip = "...")]` referenciando os bugs conhecidos (`BUG-001`, `BUG-002` e `BUG-003`) para manter o pipeline verde até correção na aplicação.
+- Próximos passos: reativar `CT-008A`/`CT-008B` assim que os defeitos forem corrigidos e expandir a cobertura para filtros de catálogo e outros métodos de pagamento.

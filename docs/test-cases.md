@@ -18,7 +18,8 @@
 | **CT-005** | Valores limite de quantidade no carrinho (`0`, `-1`, `999`) | Carrinho | Regressão | Automatizado (Playwright) | Passa |
 | **CT-006** | Persistência do carrinho após recarregar a página (F5) | Carrinho | Regressão | Automatizado (Playwright) | Passa |
 | **CT-007** | Checkout completo com endereço válido (Caminho Feliz) | Checkout | Smoke | Automatizado (Playwright) | Passa |
-| **CT-008** | Checkout com endereço incompatível e pagamento inválido | Checkout | Regressão | Automatizado (Playwright) | Falha (`BUG-001`/`002`/`003`) |
+| **CT-008A** | Checkout com cidade incompatível com o país selecionado | Checkout | Regressão | Automatizado (Playwright — `Skip`) | Ignorado (`BUG-001`/`003`) |
+| **CT-008B** | Checkout com nome da conta contendo apenas espaço em branco | Checkout | Regressão | Automatizado (Playwright — `Skip`) | Ignorado (`BUG-002`) |
 | **CT-009** | Tentativa de confirmar pedido com token expirado (300s) | Checkout | Regressão | Manual | Falha (`BUG-004`) |
 
 ---
@@ -131,24 +132,31 @@ Então a API deve responder com sucesso (HTTP 200/201)
 
 ---
 
-### CT-008 — Validação de erros no checkout: endereço incompatível e pagamento inválido
-* **Módulo:** Checkout / Endereço e Pagamento  
-* **Tipo:** Teste Negativo | **Suíte:** Regressão | **Execução:** Automatizado (Playwright)  
-* **Rastreabilidade:** `BUG-001`, `BUG-002`, `BUG-003` *(cenário falha na versão atual até correção no front-end)*  
+### CT-008A — Checkout com cidade incompatível com o país selecionado
+* **Módulo:** Checkout / Endereço  
+* **Tipo:** Teste Negativo | **Suíte:** Regressão | **Execução:** Automatizado (Playwright — marcado com `Skip` até correção)  
+* **Rastreabilidade:** `BUG-001`, `BUG-003`  
 
 ```gherkin
-# Cenário A — Cidade incompatível com o país selecionado (Ref.: BUG-001 / BUG-003)
 Dado que o usuário está autenticado com um produto no carrinho na etapa de endereço
 Quando ele preenche cidade "Test", estado "Goia" e país "BR"
   E avança para o pagamento, seleciona "bank-transfer" com dados válidos e clica em "Confirm"
-Então a API retorna status 422
+Então a API retorna status 422 em "POST /invoices"
   E uma mensagem de erro visível deve informar que a cidade não pertence ao país selecionado
+```
 
-# Cenário B — Nome da conta contendo apenas espaço em branco (Ref.: BUG-002)
+---
+
+### CT-008B — Checkout com nome da conta contendo apenas espaço em branco
+* **Módulo:** Checkout / Pagamento  
+* **Tipo:** Teste Negativo | **Suíte:** Regressão | **Execução:** Automatizado (Playwright — marcado com `Skip` até correção)  
+* **Rastreabilidade:** `BUG-002`  
+
+```gherkin
 Dado que o usuário está autenticado na etapa de pagamento do checkout com endereço válido
 Quando ele seleciona "bank-transfer", preenche banco e número da conta válidos
   E preenche o campo "Account Name" apenas com um espaço (" ") e clica em "Confirm"
-Então a API retorna status 422
+Então a API retorna status 422 em "POST /payment/check"
   E a tela deve exibir a mensagem específica de obrigatoriedade do nome da conta em vez de "Unknown error"
 ```
 
