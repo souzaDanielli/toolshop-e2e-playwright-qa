@@ -1,0 +1,12 @@
+# Segredos
+.env
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+
+# Playwright
+playwright-artifacts/
