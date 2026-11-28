@@ -1,35 +1,19 @@
-name: Playwright Tests
+name: Build
+
 on:
   push:
-    branches: [ main, master ]
   pull_request:
-    branches: [ main, master ]
+  workflow_dispatch:
+
 jobs:
-  test:
-    timeout-minutes: 60
+  build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ToolshopE2E
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: 10.0.x
-    - name: Restore dependencies
-      run: dotnet restore ToolshopE2E.slnx
-    - name: Build
-      run: dotnet build ToolshopE2E.slnx --no-restore
-    - name: Install Playwright Browsers
-      run: pwsh ToolshopE2E/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
-    - name: Run Playwright tests
-      run: dotnet test ToolshopE2E.slnx --no-build --settings ToolshopE2E/.runsettings --logger "trx;LogFileName=results.trx" --logger "console;verbosity=normal" --results-directory TestResults
-      env:
-        TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
-        TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
-        TEST_USER_NAME: ${{ secrets.TEST_USER_NAME }}
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-results
-        path: |
-          TestResults/
-          ToolshopE2E/bin/Debug/net10.0/playwright-artifacts/
-        retention-days: 30
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build --configuration Release

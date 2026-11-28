@@ -10,7 +10,7 @@ Os testes cobrem os fluxos críticos de **autenticação** (login, validação d
 - **Playwright** (`Microsoft.Playwright.Xunit`)
 - **C# / .NET 10**
 - **xUnit** + **DotNetEnv**
-- **GitHub Actions** (CI em `.github/workflows/playwright.yml`)
+- **GitHub Actions** (build)
 
 ## Cobertura
 
@@ -49,7 +49,7 @@ docs/         # Especificação BDD (test-cases.md), relatório de defeitos (bug
 
 - **Seletores por `data-test`:** o atributo `data-test` é definido no `.runsettings`, para que todos os testes o usem de forma consistente, inclusive em execução paralela.
 - **Page Object Model (POM):** cada tela concentra seus seletores e ações em `Pages/`, mantendo os testes legíveis e isolando mudanças de UI em um único arquivo.
-- **Contas próprias:** credenciais isoladas em `.env` local e GitHub Secrets no CI, sem depender de contas compartilhadas.
+- **Contas próprias:** credenciais isoladas em `.env` local (fora do Git), sem depender de contas compartilhadas.
 - **E-mail aleatório no teste de senha inválida:** o CT-002 gera um e-mail inexistente a cada execução porque a API bloqueia contas após tentativas falhas consecutivas (HTTP `423`).
 - **Interceptação de rota no CT-004:** no CT-004, o corpo da resposta de login é capturado por interceptação de rota, porque o redirecionamento imediato descartava a resposta no Chromium.
 
@@ -67,7 +67,8 @@ O padrão recorrente observado é que o front-end não trata adequadamente erros
 
 ## Limitações e próximos passos
 
+- O site público bloqueia execuções vindas do GitHub Actions por verificação anti-bot (Cloudflare). Por isso o CI apenas compila o projeto, e os testes E2E são executados localmente.
 - Os testes dependem de um site público de terceiros, então podem falhar se ele estiver fora do ar ou mudar.
 - O **CT-009** (expiração de token JWT após 300s) é mantido como teste manual para não adicionar 5 minutos de espera à suíte automatizada.
-- Os cenários do **CT-008** (`CT-008A` e `CT-008B`) estão marcados com `[Fact(Skip = "...")]` referenciando os bugs conhecidos (`BUG-001`, `BUG-002` e `BUG-003`) para manter o pipeline verde até correção na aplicação.
-- Próximos passos: reativar `CT-008A`/`CT-008B` assim que os defeitos forem corrigidos e expandir a cobertura para filtros de catálogo e outros métodos de pagamento.
+- Os cenários do **CT-008** (`CT-008A` e `CT-008B`) estão marcados com `[Fact(Skip = "...")]` referenciando os bugs conhecidos (`BUG-001`, `BUG-002` e `BUG-003`) para manter a suíte verde até correção na aplicação.
+- Próximo passo: executar a suíte no CI contra uma instância local do Toolshop em Docker, além de reativar `CT-008A`/`CT-008B` assim que os defeitos forem corrigidos.
