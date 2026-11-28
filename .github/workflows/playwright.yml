@@ -24,6 +24,8 @@ jobs:
       env:
         TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
         TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+        TEST_USER_NAME: ${{ secrets.TEST_USER_NAME }}
+        TEST_USER_B_EMAIL: ${{ secrets.TEST_USER_B_EMAIL }}
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
