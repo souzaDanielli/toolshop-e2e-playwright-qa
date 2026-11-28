@@ -46,7 +46,7 @@ Então a requisição POST para "https://api.practicesoftwaretesting.com/users/l
 
 ```gherkin
 Dado que o usuário está deslogado na página de login ("/auth/login")
-Quando ele preenche o campo de e-mail com "customer@practicesoftwaretesting.com"
+Quando ele preenche o campo de e-mail com um e-mail inexistente, gerado a cada execução, para não bloquear contas reais
   E preenche o campo de senha com um valor inválido ("SenhaErrada123")
   E clica no botão "Login"
 Então a requisição POST para "https://api.practicesoftwaretesting.com/users/login" deve retornar status 401

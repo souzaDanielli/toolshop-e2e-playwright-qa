@@ -49,6 +49,10 @@ Abra um trace com:
 powershell -File ToolshopE2E/bin/Debug/net10.0/playwright.ps1 show-trace <arquivo>.zip
 ```
 
+## Decisões técnicas
+
+- Testes de credencial inválida usam e-mail aleatório, porque a API bloqueia contas após tentativas falhas (HTTP 423).
+
 ## CI
 
 O workflow `.github/workflows/playwright.yml` roda a suíte a cada push/PR em `main`/`master`.

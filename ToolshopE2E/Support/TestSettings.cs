@@ -20,7 +20,6 @@ public static class TestSettings
     public static string UserEmail => Required("TEST_USER_EMAIL");
     public static string UserPassword => Required("TEST_USER_PASSWORD");
     public static string UserName => Required("TEST_USER_NAME");
-    public static string UserBEmail => Required("TEST_USER_B_EMAIL");
 
     public static bool IsCi => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
 
