@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using ToolshopE2E.Pages;
 using ToolshopE2E.Support;
@@ -55,5 +56,39 @@ public class LoginTests : BaseTest
         await Expect(loginPage.EmailError).ToBeVisibleAsync();
         await Expect(loginPage.PasswordError).ToBeVisibleAsync();
         Assert.False(loginCalled);
+    }
+
+    [Fact(DisplayName = "CT-004 - Segurança no retorno do token de autenticação (ausência na URL)")]
+    [Trait("Suite", "Regressao")]
+    [Trait("Module", "Autenticacao")]
+    public async Task CT004_SegurancaNoRetornoDoToken()
+    {
+        string? loginBody = null;
+        await Page.RouteAsync($"{TestSettings.ApiBaseUrl}/users/login", async route =>
+        {
+            if (route.Request.Method != "POST")
+            {
+                await route.ContinueAsync();
+                return;
+            }
+
+            var apiResponse = await route.FetchAsync();
+            loginBody = await apiResponse.TextAsync();
+            await route.FulfillAsync(new() { Response = apiResponse });
+        });
+
+        var loginPage = new LoginPage(Page);
+        await loginPage.GotoAsync();
+        var response = await loginPage.LoginAsync(TestSettings.UserEmail, TestSettings.UserPassword);
+
+        Assert.Equal(200, response.Status);
+        Assert.NotNull(loginBody);
+
+        using var json = JsonDocument.Parse(loginBody!);
+        var token = json.RootElement.GetProperty("access_token").GetString();
+
+        Assert.False(string.IsNullOrEmpty(token));
+        await Expect(Page).ToHaveURLAsync(new Regex("/account$"));
+        Assert.DoesNotContain(token!, Page.Url);
     }
 }

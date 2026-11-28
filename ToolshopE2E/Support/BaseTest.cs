@@ -1,5 +1,7 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Microsoft.Playwright.Xunit;
+using ToolshopE2E.Pages;
 
 namespace ToolshopE2E.Support;
 
@@ -71,5 +73,13 @@ public abstract class BaseTest : PageTest
         }
 
         await base.DisposeAsync();
+    }
+
+    protected async Task LoginComoUsuarioAsync()
+    {
+        var loginPage = new LoginPage(Page);
+        await loginPage.GotoAsync();
+        await loginPage.LoginAsync(TestSettings.UserEmail, TestSettings.UserPassword);
+        await Expect(Page).ToHaveURLAsync(new Regex("/account$"));
     }
 }

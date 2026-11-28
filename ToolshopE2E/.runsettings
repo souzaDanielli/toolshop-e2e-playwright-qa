@@ -3,6 +3,7 @@
   <Playwright>
     <BrowserName>chromium</BrowserName>
     <ExpectTimeout>10000</ExpectTimeout>
+    <TestIdAttribute>data-test</TestIdAttribute>
     <LaunchOptions>
       <Headless>true</Headless>
     </LaunchOptions>
